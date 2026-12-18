@@ -22,6 +22,8 @@ from pyatv.settings import Settings
 from pyatv.support.http import http_connect
 from pyatv.support.rtsp import RtspSession
 
+from volume import SpeakerVolume
+
 RATE = 44100
 ACCESS = (
     "In Apple Home, go to Home Settings > Speakers & TV. On a trusted network, "
@@ -126,6 +128,7 @@ class Source:
     duration = 0
 
     def __init__(self, level=70, test=False):
+        self.speaker = SpeakerVolume()
         self.level = level
         self.test = test
         self.buffer = chime() if test else np.empty((0, 2), dtype="float32")
@@ -281,6 +284,7 @@ async def play(device, source, audio=None, output=None, notify=lambda *a: None):
     link = Link(context, rtsp)
     client = StreamClient(rtsp, context, link, Settings())
     task = None
+    volume_task = None
     try:
         await asyncio.wait_for(client.initialize(service.properties), 12)
         if (context.sample_rate, context.channels, context.bytes_per_channel) != (
@@ -304,6 +308,10 @@ async def play(device, source, audio=None, output=None, notify=lambda *a: None):
             if task.done():
                 break
             if source.ready.is_set() and not announced:
+                if not source.test:
+                    volume_task = asyncio.create_task(
+                        source.speaker.run(client, source.stopping)
+                    )
                 notify("playing", None)
                 announced = True
             if announced and time.monotonic() - report_time >= 2:
@@ -342,6 +350,9 @@ async def play(device, source, audio=None, output=None, notify=lambda *a: None):
     except AuthenticationError as e:
         raise Problem(ACCESS) from e
     finally:
+        if volume_task is not None:
+            volume_task.cancel()
+            await asyncio.gather(volume_task, return_exceptions=True)
         if task and not task.done():
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)

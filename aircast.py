@@ -30,6 +30,7 @@ PAPER = "#f8fafb"
 TEAL = "#087967"
 GREY = "#526776"
 MINT = "#75ead2"
+BLUE = "#23669c"
 NOTE = "Mirror all sounds on this Windows output, including calls and alerts. Local playback continues."
 CABLE = "Select this cable in Windows Volume mixer. AirCast connects on sound and releases the speaker after 18 seconds of silence."
 
@@ -62,9 +63,9 @@ class Window:
         root.iconbitmap(str(BASE / "aircast.ico"))
         root.resizable(False, False)
         root.configure(bg=PAPER)
-        self.scale = min(root.winfo_fpixels("1i") / 96, (root.winfo_screenheight() - 90) / 644)
+        self.scale = min(root.winfo_fpixels("1i") / 96, (root.winfo_screenheight() - 90) / 714)
         s = self.s
-        root.geometry(f"{s(478)}x{s(644)}")
+        root.geometry(f"{s(478)}x{s(714)}")
         self.canvas = c = tk.Canvas(root, bg=PAPER, bd=0, highlightthickness=0)
         c.pack(fill="both", expand=True)
         c.create_rectangle(0, 0, s(478), s(146), fill=NAVY, outline="")
@@ -148,19 +149,38 @@ class Window:
         for key, d in [("Left", -2), ("Right", 2), ("Down", -2), ("Up", 2)]:
             self.track.bind("<" + key + ">", lambda e, d=d: self.volume(self.level + d))
         self.volume(self.level)
-        self.start = self.button("Start streaming", 28, 417, 254, 48, self.begin, "main")
+        self.label(28, 425, "HomePod volume", 15, NAVY, True)
+        self.speaker_text = self.label(450, 425, "During playback", 14, GREY, True, "e")
+        self.speaker_track = tk.Canvas(
+            root,
+            bg=PAPER,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=PAPER,
+            highlightcolor=BLUE,
+            takefocus=1,
+        )
+        self.speaker_track.place(x=s(25), y=s(442), width=s(428), height=s(28))
+        self.speaker_track.bind("<Button-1>", self.press_speaker)
+        self.speaker_track.bind("<B1-Motion>", self.drag_speaker)
+        self.speaker_track.bind("<ButtonRelease-1>", lambda e: setattr(self, "dragging", None))
+        for key, d in [("Left", -1), ("Right", 1), ("Down", -1), ("Up", 1)]:
+            self.speaker_track.bind("<" + key + ">", lambda e, d=d: self.adjust_speaker(d))
+        self.dragging = None
+        self.last_speaker = None
+        self.start = self.button("Start streaming", 28, 487, 254, 48, self.begin, "main")
         self.test = self.button(
-            "Test sound", 294, 417, 156, 48, lambda: self.begin(True), "secondary"
+            "Test sound", 294, 487, 156, 48, lambda: self.begin(True), "secondary"
         )
         self.msg = self.label(
-            29, 483, "Scanning your local network…", 14, GREY, False, "nw", 418
+            29, 553, "Scanning your local network…", 14, GREY, False, "nw", 418
         )
         for i in range(52):
             x = s(30 + 8.1 * i)
             self.bars.append(
-                c.create_rectangle(x, s(565), x + s(5), s(570), fill="#dce6e9", outline="")
+                c.create_rectangle(x, s(635), x + s(5), s(640), fill="#dce6e9", outline="")
             )
-        self.button("Hide in tray", 331, 588, 122, 36, root.withdraw, "link")
+        self.button("Hide in tray", 331, 658, 122, 36, root.withdraw, "link")
         self.login = tk.BooleanVar(value=login_enabled())
         self.signin = tk.Checkbutton(
             root,
@@ -174,13 +194,24 @@ class Window:
             bd=0,
             anchor="w",
         )
-        self.signin.place(x=s(25), y=s(588), width=s(275), height=s(36))
+        self.signin.place(x=s(25), y=s(658), width=s(275), height=s(36))
         self.tray = pystray.Icon(
             "AirCastDesktop",
             Image.open(BASE / "aircast.ico"),
             "AirCast",
             Menu(
                 Item("Open AirCast", lambda: self.send("open"), default=True),
+                Item(
+                    "HomePod volume +3%",
+                    lambda: self.send("adjust", 3),
+                    enabled=lambda item: self.speaker_active(),
+                ),
+                Item(
+                    "HomePod volume −3%",
+                    lambda: self.send("adjust", -3),
+                    enabled=lambda item: self.speaker_active(),
+                ),
+                Menu.SEPARATOR,
                 Item("Volume mixer", mixer),
                 Item("Stop streaming", lambda: self.send("stop")),
                 Menu.SEPARATOR,
@@ -188,6 +219,7 @@ class Window:
             ),
         )
         self.tray.run_detached()
+        self.paint_speaker()
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.bind("<Escape>", lambda e: self.stop())
         root.after(60, self.update)
@@ -253,15 +285,90 @@ class Window:
         if self.session:
             self.session.route.level = self.level
         self.canvas.itemconfig(self.percent, text=f"{self.level}%")
-        c = self.track
+        self.draw_track(self.track, self.level, TEAL)
+
+    def speaker(self):
+        session = self.session
+        if session is not None and not session.stop.is_set():
+            src = session.source
+            if src is not None and not src.stopping.is_set() and not src.test:
+                return src.speaker
+        return None
+
+    def speaker_active(self):
+        control = self.speaker()
+        return control is not None and control.snapshot()[0] is not None
+
+    def adjust_speaker(self, step):
+        control = self.speaker()
+        if control is not None:
+            current = control.snapshot()[0]
+            if current is not None:
+                control.request(max(0, min(100, current + step)))
+                self.paint_speaker()
+
+    def press_speaker(self, event):
+        self.dragging = None
+        control = self.speaker()
+        if control is None:
+            return
+        current = control.snapshot()[0]
+        if current is None:
+            return
+        self.speaker_track.focus_set()
+        delta = event.x / self.scale - 13 - current * 4.02
+        # A stray click at the end of the bar must not jump to full volume.
+        if abs(delta) <= 11:
+            self.dragging = (control, delta)
+        else:
+            self.adjust_speaker(3 if delta > 0 else -3)
+
+    def drag_speaker(self, event):
+        if self.dragging and self.dragging[0] is self.speaker():
+            control, offset = self.dragging
+            value = round((event.x / self.scale - 13 - offset) / 4.02)
+            control.request(max(0, min(100, value)))
+            self.paint_speaker()
+
+    def paint_speaker(self):
+        control = self.speaker()
+        level, pending, error = control.snapshot() if control else (None, False, "")
+        display = (level, pending, error)
+        if display == self.last_speaker:
+            return
+        previous = self.last_speaker
+        self.last_speaker = display
+        if level is None:
+            self.dragging = None
+            label = error or "During playback"
+        else:
+            label = f"{level}%"
+            if pending:
+                label = "Setting  " + label
+            elif error:
+                label = error + "  " + label
+        self.canvas.itemconfig(
+            self.speaker_text, text=label, fill=BLUE if level is not None else GREY
+        )
+        self.speaker_track.configure(cursor="hand2" if level is not None else "arrow")
+        self.draw_track(self.speaker_track, level, BLUE)
+        if previous is not None and (previous[0] is None) != (level is None):
+            self.tray.update_menu()
+
+    def draw_track(self, c, level, color):
         c.delete("all")
         s = self.s
-        x = 13 + self.level * 4.02
-        for end, color in ((415, "#d7e3e5"), (x, TEAL)):
+        if level is None:
             c.create_line(
-                s(13), s(13), s(end), s(13), fill=color, width=s(6), capstyle="round"
+                s(13), s(13), s(415), s(13), fill="#d7e3e5", width=s(6), capstyle="round"
             )
-        c.create_oval(s(x - 9), s(4), s(x + 9), s(22), fill="white", outline=TEAL, width=s(3))
+            return
+        x = 13 + level * 4.02
+        for end, shade in ((415, "#d7e3e5"), (x, color)):
+            c.create_line(
+                s(13), s(13), s(end), s(13), fill=shade, width=s(6), capstyle="round"
+            )
+        c.create_oval(s(x - 9), s(4), s(x + 9), s(22), fill="white", outline=color, width=s(3))
 
     def show(self, state, msg=NOTE, warn=False):
         color = "#ffce85" if warn else MINT
@@ -468,6 +575,8 @@ class Window:
             if kind == "open":
                 self.root.deiconify()
                 self.root.lift()
+            elif kind == "adjust":
+                self.adjust_speaker(data[0])
             elif kind == "stop":
                 self.stop()
             elif kind == "quit":
@@ -501,6 +610,7 @@ class Window:
         if self.closing and not self.busy:
             self.destroy()
             return
+        self.paint_speaker()
         src = self.session.source if self.session else None
         count = round(min(1, src.peak**0.42) * 52) if src else 0
         for i, item in enumerate(self.bars):
@@ -517,22 +627,30 @@ def main():
         root.mainloop()
         return
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateMutexW.restype = ctypes.c_void_p
-    lock = kernel.CreateMutexW(None, False, "Local\\AirCastDesktop")
-    if ctypes.get_last_error() == 183:
-        ctypes.windll.user32.MessageBoxW(
-            None,
-            "AirCast is running. Click the wave icon in your notification area.",
-            "AirCast",
-            64,
-        )
-        return
-    if not lock:
+    # Launching a second copy brings the running bridge's volume controls forward.
+    kernel.CreateEventW.restype = ctypes.c_void_p
+    event = kernel.CreateEventW(None, False, False, r"Local\AirCastDesktopOpen")
+    exists = ctypes.get_last_error() == 183
+    if not event:
         raise ctypes.WinError()
+    handle = ctypes.c_void_p(event)
+    if exists:
+        if "--background" not in sys.argv:
+            kernel.SetEvent(handle)
+        kernel.CloseHandle(handle)
+        return
     ctypes.windll.user32.SetProcessDPIAware()
     root = tk.Tk()
-    Window(root, "--background" in sys.argv, "--smoke-test" in sys.argv)
+    window = Window(root, "--background" in sys.argv)
+
+    def reopen():
+        if kernel.WaitForSingleObject(handle, 0) == 0:
+            window.send("open")
+        root.after(250, reopen)
+
+    root.after(250, reopen)
     root.mainloop()
+    kernel.CloseHandle(handle)
 
 
 if __name__ == "__main__":

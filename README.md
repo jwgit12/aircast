@@ -17,6 +17,14 @@ AirCast is an independent Windows audio sender. It is unrelated to similarly nam
 
 Mirroring includes calls, alerts and other apps using that output. For music alone, use the optional cable setup below. AirCast does not need an Apple account or subscription.
 
+### Adjust volume during playback
+
+**HomePod volume** (blue) changes the speaker itself over the active AirPlay connection. Start music first. Drag the thumb, click the track for a three-point step, or use the arrow keys for one-point steps. Right-click the tray icon for three-point adjustments. Click the tray icon or launch AirCast again to open the controls.
+
+AirCast reads the speaker level when playback starts and checks it every few seconds. It never restores a saved speaker volume on connection. The percentage uses the AirPlay volume scale and can differ from Apple's display. Changes affect the physical speaker and can persist after playback. Start low. The blue control is inactive while waiting for audio, during the test chime or if the receiver cannot report its level.
+
+**Stream level** (green) adjusts only the audio sent by AirCast. At 100% it sends the original level without adding gain. It does not change Windows volume or the HomePod setting.
+
 ### Send just Spotify or another app
 
 The optional [VB-CABLE driver](https://vb-audio.com/Cable/) creates a separate playback device. Install it directly from VB-Audio and restart Windows as directed by the publisher. Check your default playback and microphone devices afterward, as driver installation can change both.
@@ -28,7 +36,7 @@ The optional [VB-CABLE driver](https://vb-audio.com/Cable/) creates a separate p
 
 To send music back to your headphones, change the music app's output to **Default**. Windows remembers app assignments. If the bridge is stopped or the speaker goes offline, audio routed to the cable will be silent.
 
-The optional **Start cable bridge at sign-in** checkbox saves the selected speaker, cable and level for your Windows account. This is available in the packaged app for a stereo VB-CABLE route only. Uncheck and recheck it to save a different pair. Keep the extracted folder in place while enabled.
+The optional **Start cable bridge at sign-in** checkbox saves the selected speaker, cable and stream level for your Windows account. This is available in the packaged app for a stereo VB-CABLE route only. Uncheck and recheck it to save a different pair. Keep the extracted folder in place while enabled.
 
 ## Compatibility and troubleshooting
 
