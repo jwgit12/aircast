@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-APP = DIST / "Roomcast"
+APP = DIST / "OpenCast"
 PACKAGES = [
     line.split("==")[0]
     for line in (ROOT / "requirements.txt").read_text().splitlines()
@@ -22,7 +22,7 @@ PACKAGES = [
 def licenses():
     with (APP / "Third-party notices.txt").open("w", encoding="utf8") as out:
         print(
-            "Roomcast uses third-party components under their respective licenses.\nThe following includes runtime and build dependencies.\n",
+            "OpenCast uses third-party components under their respective licenses.\nThe following includes runtime and build dependencies.\n",
             file=out,
         )
 
@@ -59,11 +59,11 @@ def build():
             "--onedir",
             "--windowed",
             "--name",
-            "Roomcast",
+            "OpenCast",
             "--icon",
-            "roomcast.ico",
+            "opencast.ico",
             "--add-data",
-            "roomcast.ico;.",
+            "opencast.ico;.",
             "--add-data",
             "speaker.png;.",
             "--hidden-import",
@@ -72,7 +72,7 @@ def build():
             "PIL.ImageQt",
             "--exclude-module",
             "numpy.testing",
-            "roomcast.py",
+            "opencast.py",
         ],
         check=True,
     )
@@ -80,9 +80,9 @@ def build():
     for doc in ("LICENSE", "README.md", "CONTRIBUTING.md", "requirements.txt"):
         shutil.copyfile(ROOT / doc, APP / doc)
     (APP / "docs").mkdir(exist_ok=True)
-    shutil.copyfile(ROOT / "docs/roomcast.png", APP / "docs/roomcast.png")
-    subprocess.run([APP / "Roomcast.exe", "--smoke-test"], timeout=60, check=True)
-    archive = DIST / "Roomcast-Windows-x64.zip"
+    shutil.copyfile(ROOT / "docs/opencast.png", APP / "docs/opencast.png")
+    subprocess.run([APP / "OpenCast.exe", "--smoke-test"], timeout=60, check=True)
+    archive = DIST / "OpenCast-Windows-x64.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for path in sorted(APP.rglob("*")):
             if path.is_file():

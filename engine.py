@@ -1,4 +1,4 @@
-"""Roomcast: one-room Windows audio sender. Tested with pyatv 0.18."""
+"""OpenCast: one-room Windows audio sender. Tested with pyatv 0.18."""
 
 import asyncio
 import ipaddress
@@ -79,7 +79,7 @@ def access_issue(device):
     if service.properties.get("acl") == "1" or service.properties.get("act") == "2":
         return ACCESS
     if service.requires_password or device.get_service(Protocol.RAOP).requires_password:
-        return "This Home requires an AirPlay password. Roomcast supports password-free access on a trusted network only."
+        return "This Home requires an AirPlay password. OpenCast supports password-free access on a trusted network only."
     return None
 
 
@@ -291,9 +291,9 @@ async def play(device, source, audio=None, output=None, notify=lambda *a: None):
             raise Problem("This speaker did not offer 44.1 kHz stereo audio.")
         if not source.test and source.stream is None:
             source.start(audio, output)
-        name = "Roomcast sound check" if source.test else "Windows audio"
+        name = "OpenCast sound check" if source.test else "Windows audio"
         task = asyncio.create_task(
-            client.send_audio(source, MediaMetadata(title=name, artist="Roomcast"))
+            client.send_audio(source, MediaMetadata(title=name, artist="OpenCast"))
         )
         start = time.monotonic()
         link.last_ack = start

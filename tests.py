@@ -1,4 +1,4 @@
-"""Offline checks for Roomcast audio conversion. No devices are opened."""
+"""Offline checks for OpenCast audio conversion. No devices are opened."""
 
 import tempfile
 import unittest
@@ -54,7 +54,7 @@ def pod(identifier):
     )
 
 
-class RoomcastTests(unittest.IsolatedAsyncioTestCase):
+class OpenCastTests(unittest.IsolatedAsyncioTestCase):
     async def test_conversion(self):
         await main()
 
