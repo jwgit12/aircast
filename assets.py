@@ -1,4 +1,4 @@
-"""Build OpenCast's app icon and speaker illustration."""
+"""Build AirCast's app icon and speaker illustration."""
 
 import math
 from pathlib import Path
@@ -21,7 +21,7 @@ def icon():
             radius=11,
             fill=mint if i != 2 else "#efffff",
         )
-    im.save(dest / "opencast.ico", sizes=[(i, i) for i in [16, 24, 32, 48, 64, 128, 256]])
+    im.save(dest / "aircast.ico", sizes=[(i, i) for i in [16, 24, 32, 48, 64, 128, 256]])
 
 
 def speaker():

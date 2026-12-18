@@ -1,10 +1,10 @@
-# Contributing to OpenCast
+# Contributing to AirCast
 
 Please open an issue before a large change. Include the Windows version, speaker model and software version, the selected mode and steps to reproduce. Remove speaker names, IP addresses, device identifiers, usernames and other private information from reports. Do not attach audio, credentials or local configuration files.
 
 ## Code map
 
-- `opencast.py` owns the Tk interface, tray, optional per-user startup and the UI event queue.
+- `aircast.py` owns the Tk interface, tray, optional per-user startup and the UI event queue.
 - `session.py` manages a single route, automatic cable detection, the bounded startup buffer and cancellation. The worker owns audio resources.
 - `engine.py` discovers receivers, captures WASAPI loopback, converts PCM and streams with pyatv. It uses version-specific APIs. Test on hardware before changing the pyatv or srptools pins.
 - `assets.py` regenerates the icon and speaker illustration. The README image uses an example speaker and documentation address.

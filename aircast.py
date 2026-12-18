@@ -1,4 +1,4 @@
-"""OpenCast Windows desktop and notification area controls."""
+"""AirCast Windows desktop and notification area controls."""
 
 import asyncio
 import ctypes
@@ -20,18 +20,18 @@ from engine import access_issue, describe, identity, outputs, pa, scan
 from session import Route, Session, is_cable
 
 BASE = Path(__file__).resolve().parent
-DATA = Path(os.environ["LOCALAPPDATA"]) / "OpenCast" / "Desktop"
+DATA = Path(os.environ["LOCALAPPDATA"]) / "AirCast" / "Desktop"
 LAST = DATA / "last.json"
 LOGIN = DATA / "login.json"
 KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-APP = "OpenCast Desktop"
+APP = "AirCast Desktop"
 NAVY = "#132936"
 PAPER = "#f8fafb"
 TEAL = "#087967"
 GREY = "#526776"
 MINT = "#75ead2"
 NOTE = "Mirror all sounds on this Windows output, including calls and alerts. Local playback continues."
-CABLE = "Select this cable in Windows Volume mixer. OpenCast connects on sound and releases the speaker after 18 seconds of silence."
+CABLE = "Select this cable in Windows Volume mixer. AirCast connects on sound and releases the speaker after 18 seconds of silence."
 
 
 def login_enabled():
@@ -58,8 +58,8 @@ class Window:
         self.last = Route.load(LAST)
         self.level = self.last.level if self.last else 70
         self.bars = []
-        root.title("OpenCast")
-        root.iconbitmap(str(BASE / "opencast.ico"))
+        root.title("AirCast")
+        root.iconbitmap(str(BASE / "aircast.ico"))
         root.resizable(False, False)
         root.configure(bg=PAPER)
         self.scale = min(root.winfo_fpixels("1i") / 96, (root.winfo_screenheight() - 90) / 644)
@@ -82,7 +82,7 @@ class Window:
                 fill=MINT,
                 capstyle="round",
             )
-        self.label(60, 30, "OpenCast", 15, "#edf6f6", True)
+        self.label(60, 30, "AirCast", 15, "#edf6f6", True)
         self.heading = self.label(27, 76, "Find a HomePod", 29, "white", True)
         self.dot = c.create_oval(s(30), s(112), s(38), s(120), fill=MINT, outline="")
         self.status = self.label(47, 115, "Scanning…", 14, MINT, True)
@@ -176,11 +176,11 @@ class Window:
         )
         self.signin.place(x=s(25), y=s(588), width=s(275), height=s(36))
         self.tray = pystray.Icon(
-            "OpenCastDesktop",
-            Image.open(BASE / "opencast.ico"),
-            "OpenCast",
+            "AirCastDesktop",
+            Image.open(BASE / "aircast.ico"),
+            "AirCast",
             Menu(
-                Item("Open OpenCast", lambda: self.send("open"), default=True),
+                Item("Open AirCast", lambda: self.send("open"), default=True),
                 Item("Volume mixer", mixer),
                 Item("Stop streaming", lambda: self.send("stop")),
                 Menu.SEPARATOR,
@@ -265,7 +265,7 @@ class Window:
 
     def show(self, state, msg=NOTE, warn=False):
         color = "#ffce85" if warn else MINT
-        self.tray.title = ("OpenCast • " + state)[:100]
+        self.tray.title = ("AirCast • " + state)[:100]
         self.canvas.itemconfig(self.dot, fill=color)
         self.canvas.itemconfig(self.status, text=state, fill=color)
         self.canvas.itemconfig(self.msg, text=msg, fill="#884414" if warn else GREY)
@@ -518,12 +518,12 @@ def main():
         return
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateMutexW.restype = ctypes.c_void_p
-    lock = kernel.CreateMutexW(None, False, "Local\\OpenCastDesktop")
+    lock = kernel.CreateMutexW(None, False, "Local\\AirCastDesktop")
     if ctypes.get_last_error() == 183:
         ctypes.windll.user32.MessageBoxW(
             None,
-            "OpenCast is running. Click the wave icon in your notification area.",
-            "OpenCast",
+            "AirCast is running. Click the wave icon in your notification area.",
+            "AirCast",
             64,
         )
         return
